@@ -14,3 +14,17 @@ Thumbs.db
 
 # Log files
 *.log
+# Imbuto Edu local backups
+Imbuto_Edu_*_Backup_*/
+
+# Environment secrets
+.env.*
+!.env.example
+
+# Local databases and uploaded files
+*.sqlite3
+media/
+
+# Local development files
+.vscode/
+.idea/

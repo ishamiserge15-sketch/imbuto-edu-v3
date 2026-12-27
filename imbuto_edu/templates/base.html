@@ -1,214 +1,113 @@
 {% load static %}
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>
-        {% block title %}Imbuto Edu{% endblock %}
-    </title>
-
-    <link rel="stylesheet"
-          href="{% static 'css/styles.css' %}">
-
-    <link rel="preconnect"
-          href="https://fonts.googleapis.com">
-
-    <link rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossorigin>
-
-    <link
-        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Imbuto Edu helps students and families discover schools, compare education options, explore opportunities, sports, competitions, and career pathways in Rwanda.">
+    <meta name="theme-color" content="#123b67">
+    <title>{% block title %}Imbuto Edu | Plant Your Future{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'css/navigation.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
 </head>
-
-
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 
+<header class="navbar" id="site-header">
+    <div class="nav-shell">
+        <a class="brand" href="{% url 'home' %}" aria-label="Imbuto Edu home">
+            <span class="brand-mark" aria-hidden="true">I</span>
+            <span class="brand-copy">
+                <strong>Imbuto Edu</strong>
+                <small>Plant Your Future</small>
+            </span>
+        </a>
 
-<!-- ==========================================
-     NAVIGATION
-========================================== -->
+        <button class="nav-toggle" type="button"
+                aria-label="Open navigation menu"
+                aria-controls="primary-navigation"
+                aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
 
-<header class="navbar">
-
-    <div class="logo">
-
-        <h2>
-            Imbuto Edu
-        </h2>
-
+        <nav class="primary-navigation" id="primary-navigation" aria-label="Main navigation">
+            <ul class="nav-links">
+                <li><a href="{% url 'home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Home</a></li>
+                <li><a href="{% url 'schools_page' %}" {% if request.resolver_match.url_name == 'schools_page' or request.resolver_match.url_name == 'school_detail' %}aria-current="page"{% endif %}>Explore Schools</a></li>
+                <li><a href="{% url 'top_schools' %}" {% if request.resolver_match.url_name == 'top_schools' %}aria-current="page"{% endif %}>Top Schools</a></li>
+                <li><a href="{% url 'sports' %}" {% if request.resolver_match.url_name == 'sports' %}aria-current="page"{% endif %}>Sports</a></li>
+                <li><a href="{% url 'competitions' %}" {% if request.resolver_match.url_name == 'competitions' or request.resolver_match.url_name == 'competition_detail' %}aria-current="page"{% endif %}>Competitions</a></li>
+                <li><a href="{% url 'opportunities' %}" {% if request.resolver_match.url_name == 'opportunities' or request.resolver_match.url_name == 'opportunity_detail' %}aria-current="page"{% endif %}>Opportunities</a></li>
+                <li><a href="{% url 'careers' %}" {% if request.resolver_match.url_name == 'careers' %}aria-current="page"{% endif %}>Careers &amp; TVET</a></li>
+                <li><a href="{% url 'events_news' %}" {% if request.resolver_match.url_name == 'events_news' or request.resolver_match.url_name == 'event_detail' %}aria-current="page"{% endif %}>Events &amp; News</a></li>
+            </ul>
+            <div class="nav-actions">
+                {% if user.is_authenticated %}
+                    <a class="nav-portal-link" href="{% url 'school_dashboard' %}">Dashboard</a>
+                    {% if user.is_staff %}
+                        <a class="nav-admin-link" href="{% url 'platform_analytics' %}">Analytics</a>
+                    {% endif %}
+                {% else %}
+                    <a class="nav-portal-link" href="{% url 'school_login' %}">School Portal</a>
+                    <a class="nav-register-link" href="{% url 'register_school' %}">Register School</a>
+                {% endif %}
+            </div>
+        </nav>
     </div>
-
-
-    <nav>
-
-        <ul>
-
-            <li>
-                <a href="{% url 'home' %}">
-                    Home
-                </a>
-            </li>
-
-
-            <li>
-                <a href="{% url 'schools_page' %}">
-                    Schools
-                </a>
-            </li>
-
-
-            <li>
-                <a href="{% url 'top_schools' %}">
-                    Top Schools
-                </a>
-            </li>
-
-
-            <li>
-                <a href="{% url 'sports' %}">
-                    Sports
-                </a>
-            </li>
-
-
-            <li>
-                <a href="{% url 'competitions' %}">
-                    Competitions
-                </a>
-            </li>
-
-
-            <li>
-                <a href="{% url 'careers' %}">
-                    Careers & TVET
-                </a>
-            </li>
-
-
-            <li>
-                <a href="{% url 'events_news' %}">
-                    Events & News
-                </a>
-            </li>
-
-        </ul>
-
-    </nav>
-
 </header>
 
+{% if messages %}
+    <div class="site-messages" aria-live="polite" aria-atomic="true">
+        {% for message in messages %}
+            <div class="site-message site-message-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+{% endif %}
 
-
-<!-- ==========================================
-     MAIN CONTENT
-========================================== -->
-
-<main>
-
-    {% block content %}
-
-    {% endblock %}
-
+<main id="main-content" tabindex="-1">
+    {% block content %}{% endblock %}
 </main>
 
-
-
-<!-- ==========================================
-     FOOTER
-========================================== -->
-
-<footer>
-
+<footer class="site-footer">
     <div class="footer-content">
-
-
-        <div>
-
-            <h3>
-                Imbuto Edu
-            </h3>
-
-            <p>
-                Plant Your Future
-            </p>
-
+        <div class="footer-brand">
+            <a class="footer-logo" href="{% url 'home' %}">Imbuto Edu</a>
+            <p>Plant Your Future.</p>
+            <p>Helping learners and families explore education pathways across Rwanda.</p>
         </div>
-
-
         <div>
-
-            <h4>
-                Quick Links
-            </h4>
-
-            <p>
-                <a href="{% url 'home' %}">
-                    Home
-                </a>
-            </p>
-
-            <p>
-                <a href="{% url 'schools_page' %}">
-                    Schools
-                </a>
-            </p>
-
-            <p>
-                <a href="{% url 'top_schools' %}">
-                    Top Schools
-                </a>
-            </p>
-
-            <p>
-                <a href="{% url 'events_news' %}">
-                    Events & News
-                </a>
-            </p>
-
+            <h3>Discover</h3>
+            <a href="{% url 'schools_page' %}">Explore Schools</a>
+            <a href="{% url 'top_schools' %}">Top Schools</a>
+            <a href="{% url 'compare_schools' %}">Compare Schools</a>
+            <a href="{% url 'opportunities' %}">Opportunities</a>
         </div>
-
-
         <div>
-
-            <h4>
-                Contact
-            </h4>
-
-            <p>
-                Kigali, Rwanda
-            </p>
-
-            <p>
-                info@imbutoedu.rw
-            </p>
-
+            <h3>Explore More</h3>
+            <a href="{% url 'sports' %}">Sports</a>
+            <a href="{% url 'competitions' %}">Competitions</a>
+            <a href="{% url 'careers' %}">Careers &amp; TVET</a>
+            <a href="{% url 'events_news' %}">Events &amp; News</a>
         </div>
-
+        <div>
+            <h3>School Portal</h3>
+            <a href="{% url 'school_login' %}">School Login</a>
+            <a href="{% url 'register_school' %}">Register a School</a>
+            <p>Kigali, Rwanda</p>
+            <p><a href="mailto:info@imbutoedu.rw">info@imbutoedu.rw</a></p>
+        </div>
     </div>
-
-
-    <hr>
-
-
-    <p class="copyright">
-
-        © 2026 Imbuto Edu. All Rights Reserved.
-
-    </p>
-
+    <div class="footer-bottom">
+        <span>© 2026 Imbuto Edu. All rights reserved.</span>
+        <span>Education discovery platform · Rwanda</span>
+    </div>
 </footer>
 
-
+<script src="{% static 'js/navigation.js' %}" defer></script>
+{% block extra_js %}{% endblock %}
 </body>
-
 </html>

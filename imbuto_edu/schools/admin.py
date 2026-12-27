@@ -285,6 +285,39 @@ class SchoolAccountAdmin(admin.ModelAdmin):
 # SCHOOL VERIFICATION
 # ==========================================================
 
+@admin.action(description="Approve selected school verifications")
+def approve_school_verifications(modeladmin, request, queryset):
+    """Approve verification records and activate their school accounts."""
+    approved = 0
+    for verification in queryset.select_related("school"):
+        verification.status = "approved"
+        verification.reviewed_at = timezone.now()
+        verification.save(update_fields=["status", "reviewed_at"])
+        SchoolAccount.objects.filter(school=verification.school).update(
+            status="verified"
+        )
+        approved += 1
+    messages.success(request, f"Approved {approved} school verification(s).")
+
+
+@admin.action(description="Request updates for selected verifications")
+def request_verification_updates(modeladmin, request, queryset):
+    updated = queryset.update(
+        status="needs_update",
+        reviewed_at=timezone.now(),
+    )
+    messages.success(request, f"Returned {updated} verification(s) for updates.")
+
+
+@admin.action(description="Reject selected school verifications")
+def reject_school_verifications(modeladmin, request, queryset):
+    rejected = queryset.update(
+        status="rejected",
+        reviewed_at=timezone.now(),
+    )
+    messages.success(request, f"Rejected {rejected} school verification(s).")
+
+
 @admin.register(SchoolVerification)
 class SchoolVerificationAdmin(admin.ModelAdmin):
 
@@ -298,14 +331,24 @@ class SchoolVerificationAdmin(admin.ModelAdmin):
     list_filter = (
         "status",
         "submitted_at",
+        "reviewed_at",
     )
 
     search_fields = (
         "school__name",
+        "school__district",
+        "school__email",
     )
 
     readonly_fields = (
         "submitted_at",
+        "reviewed_at",
+    )
+
+    actions = (
+        approve_school_verifications,
+        request_verification_updates,
+        reject_school_verifications,
     )
 
 
@@ -705,6 +748,18 @@ class TVETProgramAdmin(admin.ModelAdmin):
 # SCHOOL ACTIVITIES / EVENTS
 # ==========================================================
 
+@admin.action(description="Publish selected school activities")
+def publish_school_activities(modeladmin, request, queryset):
+    count = queryset.update(is_published=True)
+    messages.success(request, f"Published {count} school activity/activities.")
+
+
+@admin.action(description="Unpublish selected school activities")
+def unpublish_school_activities(modeladmin, request, queryset):
+    count = queryset.update(is_published=False)
+    messages.success(request, f"Unpublished {count} school activity/activities.")
+
+
 @admin.register(SchoolActivity)
 class SchoolActivityAdmin(admin.ModelAdmin):
 
@@ -732,9 +787,27 @@ class SchoolActivityAdmin(admin.ModelAdmin):
         "-activity_date",
         "-created_at",
     )
+
+    actions = (
+        publish_school_activities,
+        unpublish_school_activities,
+    )
+
 # ==========================================================
 # OPPORTUNITIES
 # ==========================================================
+
+@admin.action(description="Publish selected opportunities")
+def publish_opportunities(modeladmin, request, queryset):
+    count = queryset.update(is_published=True)
+    messages.success(request, f"Published {count} opportunity/opportunities.")
+
+
+@admin.action(description="Unpublish selected opportunities")
+def unpublish_opportunities(modeladmin, request, queryset):
+    count = queryset.update(is_published=False)
+    messages.success(request, f"Unpublished {count} opportunity/opportunities.")
+
 
 @admin.register(Opportunity)
 class OpportunityAdmin(admin.ModelAdmin):
@@ -767,6 +840,11 @@ class OpportunityAdmin(admin.ModelAdmin):
         "-is_featured",
         "deadline",
         "-created_at",
+    )
+
+    actions = (
+        publish_opportunities,
+        unpublish_opportunities,
     )
 
     fieldsets = (

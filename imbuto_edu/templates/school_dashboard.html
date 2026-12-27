@@ -167,7 +167,7 @@ School Dashboard | Imbuto Edu
             <!-- PROFILE -->
 
             <a
-                href="#"
+                href="{% url 'edit_school_profile' %}"
                 class="dashboard-action"
             >
 
@@ -397,6 +397,62 @@ School Dashboard | Imbuto Edu
             </a>
 
         </div>
+
+
+        <!-- =========================================
+             ACTIVITY MANAGEMENT
+        ========================================== -->
+
+        <section class="dashboard-activity-management" id="school-activities">
+            <div class="school-dashboard-section-heading">
+                <div>
+                    <span class="dashboard-section-label">CONTENT MANAGEMENT</span>
+                    <h2>Your school activities</h2>
+                    <p class="dashboard-activity-intro">Review submissions, update details, or remove outdated posts.</p>
+                </div>
+                <a class="dashboard-activity-create" href="{% url 'create_school_activity' %}">+ Create activity</a>
+            </div>
+
+            <div class="dashboard-activity-stats">
+                <div><strong>{{ activity_total|default:0 }}</strong><span>Total activities</span></div>
+                <div><strong>{{ activity_published|default:0 }}</strong><span>Published</span></div>
+                <div><strong>{{ activity_pending|default:0 }}</strong><span>Awaiting review</span></div>
+            </div>
+
+            {% if activities %}
+                <div class="dashboard-activity-list">
+                    {% for activity in activities %}
+                        <article class="dashboard-activity-row">
+                            <div class="dashboard-activity-main">
+                                <h3>{{ activity.title }}</h3>
+                                <p>{{ activity.description|truncatechars:150 }}</p>
+                                <div class="dashboard-activity-meta">
+                                    {% if activity.activity_date %}<span>{{ activity.activity_date|date:"M d, Y" }}</span>{% endif %}
+                                    {% if activity.is_published %}
+                                        <span class="activity-status activity-status-published">Published</span>
+                                    {% else %}
+                                        <span class="activity-status activity-status-pending">Awaiting review</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="dashboard-activity-controls">
+                                <a href="{% url 'edit_school_activity' activity.id %}" class="dashboard-activity-edit">Edit</a>
+                                <form method="post" action="{% url 'delete_school_activity' activity.id %}" onsubmit="return confirm('Delete this activity permanently?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dashboard-activity-delete">Delete</button>
+                                </form>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="dashboard-activity-empty">
+                    <h3>No activities yet</h3>
+                    <p>Share your school's first announcement, event, or achievement.</p>
+                    <a href="{% url 'create_school_activity' %}">Create your first activity →</a>
+                </div>
+            {% endif %}
+        </section>
 
 
         <!-- =========================================

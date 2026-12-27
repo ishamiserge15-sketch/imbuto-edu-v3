@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import SchoolRegistrationRequest, SchoolActivity
+from .models import School, SchoolRegistrationRequest, SchoolActivity
 
 
 class SchoolRegistrationForm(forms.ModelForm):
@@ -120,3 +120,21 @@ class SchoolActivityForm(forms.ModelForm):
                 }
             ),
         }        
+
+class SchoolProfileForm(forms.ModelForm):
+    """Fields a verified school may safely maintain on its public profile."""
+
+    class Meta:
+        model = School
+        fields = [
+            "name", "district", "province", "category",
+            "school_type", "ownership", "school_fees",
+            "email", "phone", "website", "description",
+            "facilities", "subjects", "academic_performance", "image",
+        ]
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 5}),
+            "facilities": forms.Textarea(attrs={"rows": 4}),
+            "subjects": forms.Textarea(attrs={"rows": 4}),
+            "academic_performance": forms.Textarea(attrs={"rows": 4}),
+        }

@@ -90,6 +90,12 @@ urlpatterns = [
     ),
 
     path(
+        "school-dashboard/profile/",
+        views.edit_school_profile,
+        name="edit_school_profile",
+    ),
+
+    path(
         "school-logout/",
         views.school_logout,
         name="school_logout",
@@ -102,17 +108,23 @@ urlpatterns = [
         name="events_news",
     ),
 
-    path(
-        "events-news/<int:event_id>/",
-        views.event_detail,
-        name="event_detail",
-    ),
+    path("events-news/<int:event_id>/", views.event_detail, name="event_detail"),
 
     # School dashboard activities
     path(
         "school-dashboard/create-activity/",
         views.create_school_activity,
         name="create_school_activity",
+    ),
+    path(
+        "school-dashboard/activities/<int:activity_id>/edit/",
+        views.edit_school_activity,
+        name="edit_school_activity",
+    ),
+    path(
+        "school-dashboard/activities/<int:activity_id>/delete/",
+        views.delete_school_activity,
+        name="delete_school_activity",
     ),
     path(
     "opportunities/",
@@ -125,4 +137,5 @@ path(
     views.opportunity_detail,
     name="opportunity_detail",
 ),
+    path("platform-analytics/", views.platform_analytics, name="platform_analytics"),
 ]

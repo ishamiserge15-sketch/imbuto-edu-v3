@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Activity | Imbuto Edu{% endblock %}
+
+{% block content %}
+<section class="dashboard-form-page">
+    <div class="dashboard-form-card">
+        <span class="dashboard-section-label">SCHOOL NEWSROOM</span>
+        <h1>Edit school activity</h1>
+        <p>Update the information below. After saving, this activity will return to the review queue before it is shown publicly.</p>
+
+        <form method="post" enctype="multipart/form-data" class="dashboard-content-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="form-error-box">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form %}
+                <div class="dashboard-form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+                </div>
+            {% endfor %}
+            <div class="dashboard-form-actions">
+                <button type="submit" class="dashboard-form-submit">Save changes for review</button>
+                <a href="{% url 'school_dashboard' %}" class="dashboard-form-cancel">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

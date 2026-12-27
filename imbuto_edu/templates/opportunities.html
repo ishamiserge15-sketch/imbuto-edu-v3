@@ -1,140 +1,107 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}
-{{ opportunity.title }} | Imbuto Edu
+{% block title %}Scholarships & Opportunities | Imbuto Edu{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/opportunities.css' %}">
 {% endblock %}
 
 {% block content %}
-
-<main class="opportunity-detail-page">
-
-    <section class="opportunity-detail-hero">
-
-        <div class="opportunity-detail-container">
-
-            <a
-                href="{% url 'opportunities' %}"
-                class="back-link"
-            >
-                ← Back to Opportunities
-            </a>
-
-
-            {% if opportunity.category %}
-
-                <span class="opportunity-category">
-                    {{ opportunity.get_category_display }}
-                </span>
-
-            {% endif %}
-
-
-            <h1>
-                {{ opportunity.title }}
-            </h1>
-
-
-            <p class="opportunity-provider">
-                Published by {{ opportunity.organization }}
-            </p>
-
+<section class="opportunities-hero">
+    <div class="opportunities-hero-inner">
+        <span class="opportunities-kicker">OPEN DOORS. GROW YOUR FUTURE.</span>
+        <h1>Scholarships &amp; Opportunities</h1>
+        <p>Find scholarships, learning programmes, grants and other opportunities that can help you take your next step.</p>
+        <div class="opportunities-hero-points">
+            <span>✦ Discover possibilities</span>
+            <span>✦ Explore your options</span>
+            <span>✦ Plan your next step</span>
         </div>
+    </div>
+    <div class="opportunities-hero-decoration" aria-hidden="true">
+        <span class="opportunity-orbit orbit-one"></span>
+        <span class="opportunity-orbit orbit-two"></span>
+        <span class="opportunity-spark">✦</span>
+    </div>
+</section>
 
-    </section>
-
-
-    <section class="opportunity-detail-section">
-
-        <div class="opportunity-detail-grid">
-
-            <article class="opportunity-detail-content">
-
-                {% if opportunity.image %}
-
-                    <img
-                        src="{{ opportunity.image.url }}"
-                        alt="{{ opportunity.title }}"
-                        class="opportunity-detail-image"
-                    >
-
-                {% endif %}
-
-
-                <div class="detail-block">
-
-                    <h2>
-                        About This Opportunity
-                    </h2>
-
-                    <p>
-                        {{ opportunity.description }}
-                    </p>
-
-                </div>
-
-
-                {% if opportunity.eligibility %}
-
-                    <div class="detail-block">
-
-                        <h2>
-                            Eligibility
-                        </h2>
-
-                        <p>
-                            {{ opportunity.eligibility }}
-                        </p>
-
-                    </div>
-
-                {% endif %}
-
-            </article>
-
-
-            <aside class="opportunity-detail-sidebar">
-
-                {% if opportunity.deadline %}
-
-                    <div class="deadline-card">
-
-                        <span>
-                            APPLICATION DEADLINE
-                        </span>
-
-                        <strong>
-                            {{ opportunity.deadline|date:"d F Y" }}
-                        </strong>
-
-                    </div>
-
-                {% endif %}
-
-
-                {% if opportunity.application_url %}
-
-                    <a
-                        href="{{ opportunity.application_url }}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="official-application-button"
-                    >
-                        Apply on Official Website →
-                    </a>
-
-                    <p class="application-note">
-                        You will leave Imbuto Edu and continue to
-                        the opportunity provider's official website.
-                    </p>
-
-                {% endif %}
-
-            </aside>
-
+<section class="opportunities-page">
+    <div class="opportunities-section-heading">
+        <div>
+            <span class="opportunities-section-label">FIND YOUR NEXT STEP</span>
+            <h2>Explore opportunities</h2>
+            <p>Search by name, organization or category.</p>
         </div>
+        {% if opportunities %}
+        <span class="opportunities-result-count">{{ opportunities|length }} shown</span>
+        {% endif %}
+    </div>
 
-    </section>
+    <form method="get" class="opportunities-filter">
+        <div class="opportunity-filter-field opportunity-search-field">
+            <label for="opportunity-search">Search</label>
+            <input id="opportunity-search" type="search" name="search"
+                   value="{{ search|default:'' }}"
+                   placeholder="e.g. scholarship, science, leadership">
+        </div>
+        <div class="opportunity-filter-field">
+            <label for="opportunity-category">Category</label>
+            <select id="opportunity-category" name="category">
+                <option value="">All categories</option>
+                {% for category in opportunity_categories %}
+                    <option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="opportunities-search-button">Search opportunities <span>→</span></button>
+        <a class="opportunities-clear-button" href="{% url 'opportunities' %}">Clear filters</a>
+    </form>
 
-</main>
-
+    {% if opportunities %}
+        <div class="opportunities-grid">
+            {% for opportunity in opportunities %}
+                <article class="opportunity-card">
+                    <div class="opportunity-card-visual">
+                        {% if opportunity.image %}
+                            <img src="{{ opportunity.image.url }}" alt="{{ opportunity.title }}">
+                        {% else %}
+                            <div class="opportunity-image-placeholder">
+                                <span aria-hidden="true">✦</span>
+                                <small>IMBUTO EDU</small>
+                            </div>
+                        {% endif %}
+                        {% if opportunity.is_featured %}
+                            <span class="opportunity-featured-badge">Featured</span>
+                        {% endif %}
+                    </div>
+                    <div class="opportunity-card-content">
+                        <div class="opportunity-card-meta">
+                            <span class="opportunity-category">{{ opportunity.category|default:"Opportunity" }}</span>
+                            {% if opportunity.deadline %}
+                                <span class="opportunity-deadline">Deadline: {{ opportunity.deadline|date:"d M Y" }}</span>
+                            {% endif %}
+                        </div>
+                        <h3>{{ opportunity.title }}</h3>
+                        {% if opportunity.organization %}
+                            <p class="opportunity-organization">{{ opportunity.organization }}</p>
+                        {% endif %}
+                        <p class="opportunity-description">{{ opportunity.description|truncatewords:30 }}</p>
+                        <a class="opportunity-details-link" href="{% url 'opportunity_detail' opportunity.id %}">
+                            View opportunity <span aria-hidden="true">→</span>
+                        </a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+        {% include "includes/pagination.html" %}
+    {% else %}
+        <div class="opportunities-empty">
+            <span class="opportunities-empty-icon" aria-hidden="true">✦</span>
+            <h3>No opportunities found</h3>
+            <p>There are no matching opportunities at the moment. Try another search or clear your filters.</p>
+            <a href="{% url 'opportunities' %}">View all opportunities</a>
+        </div>
+    {% endif %}
+</section>
 {% endblock %}

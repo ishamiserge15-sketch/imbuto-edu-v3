@@ -1,10 +1,15 @@
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Count
+from django.db.models import Q, Count, F, ExpressionWrapper, IntegerField, FloatField
+from django.db.models.functions import TruncMonth
 from django.shortcuts import get_object_or_404, redirect, render
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from datetime import timedelta
+from django.utils import timezone
 
-from .forms import SchoolRegistrationForm, SchoolActivityForm
+from .forms import SchoolRegistrationForm, SchoolActivityForm, SchoolProfileForm
 
 from .models import (
     School,
@@ -16,7 +21,9 @@ from .models import (
     TVETProgram,
     SchoolAccount,
     SchoolRegistrationRequest,
+    SchoolVerification,
     SchoolActivity,
+    Opportunity,
 )
 
 
@@ -115,11 +122,16 @@ def schools_page(request):
         .order_by("ownership")
     )
 
+    paginator = Paginator(schools, 12)
+    page_number = request.GET.get("page")
+    schools_page_obj = paginator.get_page(page_number)
+
     return render(
         request,
         "schools.html",
         {
-            "schools": schools,
+            "schools": schools_page_obj,
+            "page_obj": schools_page_obj,
             "search": search,
             "district": district,
             "school_type": school_type,
@@ -201,7 +213,7 @@ def compare_schools(request):
 
     return render(
         request,
-        "compare.html",
+        "compare_schools.html",
         {
             "schools": all_schools,
             "selected_schools": selected_schools,
@@ -216,13 +228,41 @@ def compare_schools(request):
 # ==========================================================
 
 def top_schools(request):
-    schools = School.objects.all().order_by("name")
+    """Display transparent discovery rankings based on admin-entered scores."""
+    ranking = request.GET.get("ranking", "overall").strip().lower()
+    valid_rankings = {"overall", "academic", "sports", "innovation"}
+    if ranking not in valid_rankings:
+        ranking = "overall"
+
+    schools = School.objects.all()
+
+    if ranking == "academic":
+        schools = schools.order_by("-academic_score", "name")
+    elif ranking == "sports":
+        schools = schools.order_by("-sports_score", "name")
+    elif ranking == "innovation":
+        schools = schools.order_by("-innovation_score", "name")
+    else:
+        # Overall score: academic performance is weighted twice.
+        # Each input score is expected to be on a 0-100 scale.
+        schools = schools.annotate(
+            overall_score=ExpressionWrapper(
+                F("academic_score") * 2 + F("sports_score") + F("innovation_score"),
+                output_field=IntegerField(),
+            )
+        ).annotate(
+            overall_percent=ExpressionWrapper(
+                F("overall_score") / 4.0,
+                output_field=FloatField(),
+            )
+        ).order_by("-overall_score", "name")
 
     return render(
         request,
         "top_schools.html",
         {
             "schools": schools,
+            "ranking": ranking,
         },
     )
 
@@ -623,6 +663,10 @@ def school_dashboard(request):
         )
     )
 
+    activity_total = activities.count()
+    activity_published = activities.filter(is_published=True).count()
+    activity_pending = activities.filter(is_published=False).count()
+
     return render(
         request,
         "school_dashboard.html",
@@ -630,6 +674,9 @@ def school_dashboard(request):
             "school_account": school_account,
             "school": school,
             "activities": activities,
+            "activity_total": activity_total,
+            "activity_published": activity_published,
+            "activity_pending": activity_pending,
         },
     )
 
@@ -704,6 +751,76 @@ def create_school_activity(request):
 
 
 # ==========================================================
+# EDIT SCHOOL ACTIVITY
+# ==========================================================
+
+@login_required(login_url="school_login")
+def edit_school_activity(request, activity_id):
+    """Edit only an activity owned by the signed-in verified school.
+
+    Any edited post is returned to the review queue so changes to already
+    published public content are checked before appearing again.
+    """
+    school_account = get_object_or_404(
+        SchoolAccount.objects.select_related("school"),
+        user=request.user,
+        status="verified",
+    )
+    activity = get_object_or_404(
+        SchoolActivity,
+        pk=activity_id,
+        school=school_account.school,
+    )
+
+    if request.method == "POST":
+        form = SchoolActivityForm(request.POST, request.FILES, instance=activity)
+        if form.is_valid():
+            updated_activity = form.save(commit=False)
+            updated_activity.school = school_account.school
+            updated_activity.is_published = False
+            updated_activity.save()
+            messages.success(
+                request,
+                "Your changes were saved and the activity was sent for review.",
+            )
+            return redirect("school_dashboard")
+    else:
+        form = SchoolActivityForm(instance=activity)
+
+    return render(request, "edit_school_activity.html", {
+        "form": form,
+        "school": school_account.school,
+        "activity": activity,
+    })
+
+
+# ==========================================================
+# DELETE SCHOOL ACTIVITY
+# ==========================================================
+
+@login_required(login_url="school_login")
+def delete_school_activity(request, activity_id):
+    """Delete an activity only through a POST request by its owning school."""
+    if request.method != "POST":
+        return redirect("school_dashboard")
+
+    school_account = get_object_or_404(
+        SchoolAccount,
+        user=request.user,
+        status="verified",
+    )
+    activity = get_object_or_404(
+        SchoolActivity,
+        pk=activity_id,
+        school=school_account.school,
+    )
+    activity_title = activity.title
+    activity.delete()
+    messages.success(request, f'"{activity_title}" was deleted.')
+    return redirect("school_dashboard")
+
+
+# ==========================================================
 # SCHOOL LOGOUT
 # ==========================================================
 
@@ -738,11 +855,13 @@ def events_news(request):
         )
     )
 
+    events_page = Paginator(events, 9).get_page(request.GET.get("page"))
     return render(
         request,
         "events_news.html",
         {
-            "events": events,
+            "events": events_page,
+            "page_obj": events_page,
         },
     )
 
@@ -808,11 +927,14 @@ def opportunities(request):
         .order_by("category")
     )
 
+    opportunities_page = Paginator(opportunities_list, 9).get_page(request.GET.get("page"))
+
     return render(
         request,
         "opportunities.html",
         {
-            "opportunities": opportunities_list,
+            "opportunities": opportunities_page,
+            "page_obj": opportunities_page,
             "opportunity_categories": opportunity_categories,
             "search": search,
             "selected_category": category,
@@ -835,3 +957,132 @@ def opportunity_detail(request, opportunity_id):
             "opportunity": opportunity,
         },
     )
+
+# ==========================================================
+# SCHOOL PROFILE MANAGEMENT
+# ==========================================================
+
+@login_required(login_url="school_login")
+def edit_school_profile(request):
+    """Allow only an active, verified school account to edit its profile."""
+    school_account = get_object_or_404(
+        SchoolAccount.objects.select_related("school"),
+        user=request.user,
+        status="verified",
+    )
+    school = school_account.school
+
+    if request.method == "POST":
+        form = SchoolProfileForm(request.POST, request.FILES, instance=school)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Your school profile was updated successfully.")
+            return redirect("school_dashboard")
+    else:
+        form = SchoolProfileForm(instance=school)
+
+    return render(request, "edit_school_profile.html", {
+        "form": form,
+        "school": school,
+    })
+
+
+# ==========================================================
+# PLATFORM ANALYTICS (STAFF ONLY)
+# ==========================================================
+
+@staff_member_required(login_url="admin:login")
+def platform_analytics(request):
+    """Show database-backed platform activity summaries to staff users."""
+    today = timezone.localdate()
+    six_months_ago = today.replace(day=1)
+    for _ in range(5):
+        six_months_ago = (six_months_ago - timedelta(days=1)).replace(day=1)
+
+    schools_total = School.objects.count()
+    accounts_total = SchoolAccount.objects.count()
+    verified_accounts = SchoolAccount.objects.filter(status="verified").count()
+    pending_registrations = SchoolRegistrationRequest.objects.filter(status="pending").count()
+    activities_total = SchoolActivity.objects.count()
+    activities_published = SchoolActivity.objects.filter(is_published=True).count()
+    activities_pending = SchoolActivity.objects.filter(is_published=False).count()
+    opportunities_total = Opportunity.objects.count()
+    opportunities_published = Opportunity.objects.filter(is_published=True).count()
+    competitions_total = Competition.objects.count()
+
+    monthly_activity_rows = (
+        SchoolActivity.objects
+        .filter(created_at__date__gte=six_months_ago)
+        .annotate(month=TruncMonth("created_at"))
+        .values("month")
+        .annotate(total=Count("id"))
+        .order_by("month")
+    )
+    monthly_registration_rows = (
+        SchoolRegistrationRequest.objects
+        .filter(created_at__date__gte=six_months_ago)
+        .annotate(month=TruncMonth("created_at"))
+        .values("month")
+        .annotate(total=Count("id"))
+        .order_by("month")
+    )
+
+    def month_key(value):
+        return value.strftime("%Y-%m") if value else ""
+
+    activity_by_month = {month_key(row["month"]): row["total"] for row in monthly_activity_rows}
+    registrations_by_month = {month_key(row["month"]): row["total"] for row in monthly_registration_rows}
+    month_starts = []
+    cursor = six_months_ago
+    for _ in range(6):
+        month_starts.append(cursor)
+        cursor = (cursor.replace(day=28) + timedelta(days=4)).replace(day=1)
+
+    monthly_data = []
+    for month in month_starts:
+        key = month.strftime("%Y-%m")
+        monthly_data.append({
+            "label": month.strftime("%b %Y"),
+            "activities": activity_by_month.get(key, 0),
+            "registrations": registrations_by_month.get(key, 0),
+        })
+
+    province_rows = (
+        School.objects.exclude(province="")
+        .values("province").annotate(total=Count("id"))
+        .order_by("-total", "province")[:8]
+    )
+    district_count = (
+        School.objects.exclude(district="")
+        .values("district").distinct().count()
+    )
+    verification_counts = {
+        "pending": SchoolVerification.objects.filter(status="pending").count(),
+        "approved": SchoolVerification.objects.filter(status="approved").count(),
+        "needs_update": SchoolVerification.objects.filter(status="needs_update").count(),
+        "rejected": SchoolVerification.objects.filter(status="rejected").count(),
+    }
+    max_month_value = max(
+        [1] + [max(item["activities"], item["registrations"]) for item in monthly_data]
+    )
+    for item in monthly_data:
+        item["activity_width"] = round(item["activities"] / max_month_value * 100)
+        item["registration_width"] = round(item["registrations"] / max_month_value * 100)
+
+    return render(request, "platform_analytics.html", {
+        "today": today,
+        "schools_total": schools_total,
+        "accounts_total": accounts_total,
+        "verified_accounts": verified_accounts,
+        "pending_registrations": pending_registrations,
+        "activities_total": activities_total,
+        "activities_published": activities_published,
+        "activities_pending": activities_pending,
+        "opportunities_total": opportunities_total,
+        "opportunities_published": opportunities_published,
+        "competitions_total": competitions_total,
+        "district_count": district_count,
+        "province_rows": province_rows,
+        "verification_counts": verification_counts,
+        "monthly_data": monthly_data,
+    })

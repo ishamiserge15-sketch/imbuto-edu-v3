@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Platform Analytics | Imbuto Edu{% endblock %}
+{% block content %}
+<style>
+.analytics-wrap{max-width:1180px;margin:2.5rem auto;padding:0 1.1rem 3rem;color:#172554}
+.analytics-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:1.5rem}
+.analytics-kicker{color:#15803d;font-weight:800;letter-spacing:.12em;font-size:.76rem}
+.analytics-head h1{font-size:clamp(1.8rem,4vw,2.6rem);margin:.35rem 0;color:#102a43}
+.analytics-muted{color:#64748b;line-height:1.6;margin:.35rem 0}
+.analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin:1.2rem 0 1.6rem}
+.analytics-card,.analytics-panel{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:1.2rem;box-shadow:0 8px 28px rgba(15,23,42,.045)}
+.analytics-card span{display:block;color:#64748b;font-size:.88rem;font-weight:650}
+.analytics-card strong{display:block;color:#0f172a;font-size:2rem;margin:.45rem 0 .15rem}
+.analytics-card small{color:#64748b}
+.analytics-columns{display:grid;grid-template-columns:1.5fr 1fr;gap:1rem;align-items:start}
+.analytics-panel h2{font-size:1.15rem;margin:0 0 .35rem;color:#102a43}
+.analytics-row{display:grid;grid-template-columns:95px 1fr 35px;gap:.7rem;align-items:center;margin:1rem 0;font-size:.88rem}
+.analytics-track{height:10px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.analytics-fill{height:100%;border-radius:99px;background:#16834a}
+.analytics-fill.alt{background:#d6a72c}
+.analytics-month{margin:1.15rem 0}
+.analytics-month strong{display:block;font-size:.88rem;margin-bottom:.35rem}
+.analytics-barline{display:grid;grid-template-columns:92px 1fr 28px;gap:.5rem;align-items:center;margin:.3rem 0;font-size:.8rem;color:#64748b}
+.analytics-barline .analytics-track{height:8px}
+.analytics-status{display:grid;grid-template-columns:1fr auto;gap:.55rem;padding:.65rem 0;border-bottom:1px solid #f1f5f9;color:#475569}
+.analytics-status:last-child{border-bottom:0}
+.analytics-note{margin-top:1rem;padding:1rem;border-radius:12px;background:#f0fdf4;color:#166534;font-size:.88rem;line-height:1.6}
+@media(max-width:760px){.analytics-columns{grid-template-columns:1fr}.analytics-row{grid-template-columns:80px 1fr 30px}}
+</style>
+<section class="analytics-wrap">
+  <header class="analytics-head">
+    <div><span class="analytics-kicker">IMBUTO EDU • MANAGEMENT</span><h1>Platform Analytics</h1><p class="analytics-muted">A live summary of records stored in the platform database.</p></div>
+    <p class="analytics-muted">Updated: {{ today|date:"d M Y" }}</p>
+  </header>
+  <div class="analytics-grid">
+    <article class="analytics-card"><span>Schools listed</span><strong>{{ schools_total }}</strong><small>{{ district_count }} districts represented</small></article>
+    <article class="analytics-card"><span>School accounts</span><strong>{{ accounts_total }}</strong><small>{{ verified_accounts }} verified accounts</small></article>
+    <article class="analytics-card"><span>Pending registrations</span><strong>{{ pending_registrations }}</strong><small>Awaiting administrator review</small></article>
+    <article class="analytics-card"><span>School activities</span><strong>{{ activities_total }}</strong><small>{{ activities_published }} published · {{ activities_pending }} awaiting review</small></article>
+    <article class="analytics-card"><span>Opportunities</span><strong>{{ opportunities_total }}</strong><small>{{ opportunities_published }} published</small></article>
+    <article class="analytics-card"><span>Competitions</span><strong>{{ competitions_total }}</strong><small>Competition records in database</small></article>
+  </div>
+  <div class="analytics-columns">
+    <section class="analytics-panel">
+      <h2>Activity over the last six months</h2><p class="analytics-muted">New school activities and school registration requests, grouped by month.</p>
+      {% for item in monthly_data %}
+      <div class="analytics-month"><strong>{{ item.label }}</strong>
+        <div class="analytics-barline"><span>Activities</span><div class="analytics-track"><div class="analytics-fill" style="width:{{ item.activity_width }}%"></div></div><b>{{ item.activities }}</b></div>
+        <div class="analytics-barline"><span>Registrations</span><div class="analytics-track"><div class="analytics-fill alt" style="width:{{ item.registration_width }}%"></div></div><b>{{ item.registrations }}</b></div>
+      </div>
+      {% empty %}<p class="analytics-muted">No monthly data is available yet.</p>{% endfor %}
+    </section>
+    <section class="analytics-panel">
+      <h2>School verification</h2><p class="analytics-muted">Current verification workflow status.</p>
+      <div class="analytics-status"><span>Pending review</span><strong>{{ verification_counts.pending }}</strong></div>
+      <div class="analytics-status"><span>Approved</span><strong>{{ verification_counts.approved }}</strong></div>
+      <div class="analytics-status"><span>Needs update</span><strong>{{ verification_counts.needs_update }}</strong></div>
+      <div class="analytics-status"><span>Rejected</span><strong>{{ verification_counts.rejected }}</strong></div>
+      <h2 style="margin-top:1.5rem">Schools by province</h2>
+      {% for row in province_rows %}
+      <div class="analytics-row"><span>{{ row.province }}</span><div class="analytics-track"><div class="analytics-fill" style="width:{% widthratio row.total schools_total 100 %}%"></div></div><strong>{{ row.total }}</strong></div>
+      {% empty %}<p class="analytics-muted">No school province data available.</p>{% endfor %}
+    </section>
+  </div>
+  <p class="analytics-note"><strong>Data note:</strong> These figures count records stored in Imbuto Edu's database. They are not website visitor counts, application outcomes, verified national education statistics, or financial/revenue figures. Demo and sample records are included if present.</p>
+</section>
+{% endblock %}

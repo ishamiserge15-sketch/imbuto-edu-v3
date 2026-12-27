@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Edit School Profile | Imbuto Edu{% endblock %}
+
+{% block content %}
+<section class="school-auth-page">
+  <div class="school-auth-container">
+    <div class="school-auth-header">
+      <span class="school-auth-eyebrow">SCHOOL PORTAL</span>
+      <h1>Manage your <span>school profile.</span></h1>
+      <p>Keep your school's public information accurate and up to date.</p>
+    </div>
+    <div class="school-auth-card">
+      <div class="school-auth-card-header">
+        <div><span class="school-auth-label">{{ school.name }}</span><h2>Edit public information</h2></div>
+      </div>
+      {% if form.non_field_errors %}<div class="school-auth-errors">{{ form.non_field_errors }}</div>{% endif %}
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="school-auth-fields">
+          {% for field in form %}
+            <div class="school-auth-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+              {% for error in field.errors %}<span class="school-auth-error">{{ error }}</span>{% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="school-auth-notice"><span>i</span><p>Ranking scores and verification status are managed by Imbuto Edu administrators and cannot be changed here.</p></div>
+        <button type="submit" class="school-auth-submit">Save Profile <span>→</span></button>
+      </form>
+      <div class="school-auth-switch"><a href="{% url 'school_dashboard' %}">← Return to dashboard</a></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

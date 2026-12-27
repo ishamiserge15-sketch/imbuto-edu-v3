@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} | Imbuto Edu{% endblock %}
+{% block content %}
+<section class="explore-header"><p class="eyebrow">EVENTS & NEWS</p><h1>{{ event.title }}</h1><p>{{ event.school.name }}{% if event.activity_date %} · {{ event.activity_date|date:"d F Y" }}{% endif %}</p></section>
+<section class="comparison-section">
+{% if event.image %}<img src="{{ event.image.url }}" alt="{{ event.title }}" class="opportunity-detail-image">{% endif %}
+<div class="detail-block"><p>{{ event.description|linebreaks }}</p></div>
+<a href="{% url 'events_news' %}">← Back to Events & News</a>
+</section>
+{% endblock %}
